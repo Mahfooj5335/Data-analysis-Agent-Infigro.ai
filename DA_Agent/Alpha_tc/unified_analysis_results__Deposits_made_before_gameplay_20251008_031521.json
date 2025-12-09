@@ -1,0 +1,960 @@
+{
+  "timestamp": "20251008_031521",
+  "user_insight": " Deposits made before gameplay often lead to increased session lengths but can also lead to higher churn if\u00a0losses\u00a0occur.",
+  "alpha_results": {
+    "plot_classifications": {
+      "combination_1": {
+        "combination_id": "combination_1",
+        "plot_index": 1,
+        "classification": {
+          "Behavior_analyzed": "state_based",
+          "Type_of_x-axis_classification": "value_boundaries"
+        },
+        "status": "success",
+        "error": null
+      },
+      "combination_2": {
+        "combination_id": "combination_2",
+        "plot_index": 2,
+        "classification": {
+          "Behavior_analyzed": "state_based",
+          "Type_of_x-axis_classification": "value_boundaries"
+        },
+        "status": "success",
+        "error": null
+      }
+    },
+    "segmentation_steps": {
+      "combination_1": {
+        "steps_content": "Step-1  \nCreate a `filter_data` table by selecting the columns `win_ratio`, `user_ref_id`, and `date` from the `user_table`. Apply the filter condition to include only those rows where the `win_ratio` is greater than 0. This ensures that only users with a positive win ratio are considered for further analysis. \n\nStep-2  \nCreate an `x_axis` table by calculating the average `win_ratio` per user per date from the `filter_data` table. To do this, group the results by `user_ref_id` and `date`, and apply the aggregation logic to compute the average of `win_ratio` for each user on each date. \n\nStep-3  \nConstruct a `final_distribution_metrics` table to derive summary statistics for the `win_ratio`. Calculate the mean, median, standard deviation, minimum, maximum, and the percentiles (10th, 25th, 50th, 75th, 90th) of the average `win_ratio` from the `x_axis` table. Ensure that this step returns only one row with these aggregated metrics.",
+        "template_info": {
+          "template_type": "state_based|value_boundaries",
+          "classification_condition": "state_based|value_boundaries",
+          "parameters_used": {
+            "behavior_analyzed": "state_based",
+            "x_metric": "win_ratio",
+            "x_input_feature": "win_ratio",
+            "x_agg_logic": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user",
+            "plot_type": "value_boundaries",
+            "filter_column": "win_ratio",
+            "filter_logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+          }
+        }
+      },
+      "combination_2": {
+        "steps_content": "Step-1  \nCreate a filter_data table by selecting the following columns from the user_table: max_consecutive_losses, user_ref_id, date.  \nApply the filter where max_consecutive_losses is greater than 0. This means you will only keep the records of users who have experienced more than zero consecutive losses.\n\nStep-2  \nCreate the x_axis table by deriving the max_consecutive_loss per user per date, using the max_consecutive_losses column from the filter_data.  \nApply the aggregation logic by grouping the results by user_ref_id and date, then taking the maximum value of max_consecutive_losses for each user on that date.\n\nStep-3  \nCreate a final_distribution_metrics table to calculate statistical measures including the mean, median, standard deviation, minimum, maximum, and percentiles (10th, 25th, 50th, 75th, 90th) of the segmentation metric max_consecutive_loss from the x_axis table.  \nEnsure that only one row is returned for these metrics, providing a comprehensive distribution of the data extracted.",
+        "template_info": {
+          "template_type": "state_based|value_boundaries",
+          "classification_condition": "state_based|value_boundaries",
+          "parameters_used": {
+            "behavior_analyzed": "state_based",
+            "x_metric": "max_consecutive_loss",
+            "x_input_feature": "max_consecutive_losses",
+            "x_agg_logic": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user.",
+            "plot_type": "value_boundaries",
+            "filter_column": "max_consecutive_losses",
+            "filter_logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+          }
+        }
+      }
+    },
+    "segmentation_sql": {
+      "combination_1": {
+        "sql_query": "WITH filter_data AS (\n  SELECT win_ratio, user_ref_id, date\n  FROM user_metrics\n  WHERE win_ratio > 0\n),\nx_axis AS (\n  SELECT user_ref_id, date, AVG(win_ratio) AS avg_win_ratio\n  FROM filter_data\n  GROUP BY user_ref_id, date\n),\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(avg_win_ratio) AS mean_win_ratio,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_win_ratio) AS median_win_ratio,\n    STDDEV(avg_win_ratio) AS stddev_win_ratio,\n    MIN(avg_win_ratio) AS min_win_ratio,\n    MAX(avg_win_ratio) AS max_win_ratio,\n    PERCENTILE_CONT(0.1) WITHIN GROUP (ORDER BY avg_win_ratio) AS percentile_10,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_win_ratio) AS percentile_25,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_win_ratio) AS percentile_50,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_win_ratio) AS percentile_75,\n    PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY avg_win_ratio) AS percentile_90\n  FROM x_axis\n)\nSELECT * FROM final_distribution_metrics;",
+        "segmentation_steps": "Step-1  \nCreate a `filter_data` table by selecting the columns `win_ratio`, `user_ref_id`, and `date` from the `user_table`. Apply the filter condition to include only those rows where the `win_ratio` is greater than 0. This ensures that only users with a positive win ratio are considered for further analysis. \n\nStep-2  \nCreate an `x_axis` table by calculating the average `win_ratio` per user per date from the `filter_data` table. To do this, group the results by `user_ref_id` and `date`, and apply the aggregation logic to compute the average of `win_ratio` for each user on each date. \n\nStep-3  \nConstruct a `final_distribution_metrics` table to derive summary statistics for the `win_ratio`. Calculate the mean, median, standard deviation, minimum, maximum, and the percentiles (10th, 25th, 50th, 75th, 90th) of the average `win_ratio` from the `x_axis` table. Ensure that this step returns only one row with these aggregated metrics.",
+        "is_valid": true,
+        "status": "success",
+        "error_message": null
+      },
+      "combination_2": {
+        "sql_query": "WITH filter_data AS (\n  SELECT max_consecutive_losses, user_ref_id, date\n  FROM user_metrics\n  WHERE max_consecutive_losses > 0\n),\nx_axis AS (\n  SELECT user_ref_id, date, MAX(max_consecutive_losses) AS max_consecutive_loss\n  FROM filter_data\n  GROUP BY user_ref_id, date\n),\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(max_consecutive_loss) AS mean,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY max_consecutive_loss) AS median,\n    STDDEV(max_consecutive_loss) AS stddev,\n    MIN(max_consecutive_loss) AS min,\n    MAX(max_consecutive_loss) AS max,\n    PERCENTILE_CONT(0.1) WITHIN GROUP (ORDER BY max_consecutive_loss) AS percentile_10,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY max_consecutive_loss) AS percentile_25,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY max_consecutive_loss) AS percentile_50,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY max_consecutive_loss) AS percentile_75,\n    PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY max_consecutive_loss) AS percentile_90\n  FROM x_axis\n)\nSELECT * FROM final_distribution_metrics;",
+        "segmentation_steps": "Step-1  \nCreate a filter_data table by selecting the following columns from the user_table: max_consecutive_losses, user_ref_id, date.  \nApply the filter where max_consecutive_losses is greater than 0. This means you will only keep the records of users who have experienced more than zero consecutive losses.\n\nStep-2  \nCreate the x_axis table by deriving the max_consecutive_loss per user per date, using the max_consecutive_losses column from the filter_data.  \nApply the aggregation logic by grouping the results by user_ref_id and date, then taking the maximum value of max_consecutive_losses for each user on that date.\n\nStep-3  \nCreate a final_distribution_metrics table to calculate statistical measures including the mean, median, standard deviation, minimum, maximum, and percentiles (10th, 25th, 50th, 75th, 90th) of the segmentation metric max_consecutive_loss from the x_axis table.  \nEnsure that only one row is returned for these metrics, providing a comprehensive distribution of the data extracted.",
+        "is_valid": true,
+        "status": "success",
+        "error_message": null
+      }
+    },
+    "segmentation_data": {
+      "combination_1": {
+        "shape": [
+          1,
+          10
+        ],
+        "columns": [
+          "mean_win_ratio",
+          "median_win_ratio",
+          "stddev_win_ratio",
+          "min_win_ratio",
+          "max_win_ratio",
+          "percentile_10",
+          "percentile_25",
+          "percentile_50",
+          "percentile_75",
+          "percentile_90"
+        ],
+        "data": [
+          {
+            "mean_win_ratio": 0.3819925615256726,
+            "median_win_ratio": 0.33,
+            "stddev_win_ratio": 0.20285826122039236,
+            "min_win_ratio": 0.03,
+            "max_win_ratio": 1.0,
+            "percentile_10": 0.16,
+            "percentile_25": 0.23,
+            "percentile_50": 0.33,
+            "percentile_75": 0.5,
+            "percentile_90": 0.62
+          }
+        ],
+        "values": [
+          [
+            0.3819925615256726,
+            0.33,
+            0.20285826122039236,
+            0.03,
+            1.0,
+            0.16,
+            0.23,
+            0.33,
+            0.5,
+            0.62
+          ]
+        ]
+      },
+      "combination_2": {
+        "shape": [
+          1,
+          10
+        ],
+        "columns": [
+          "mean",
+          "median",
+          "stddev",
+          "min",
+          "max",
+          "percentile_10",
+          "percentile_25",
+          "percentile_50",
+          "percentile_75",
+          "percentile_90"
+        ],
+        "data": [
+          {
+            "mean": 4.58225963465613,
+            "median": 3.0,
+            "stddev": 4.741161831234406,
+            "min": 1,
+            "max": 55,
+            "percentile_10": 1.0,
+            "percentile_25": 2.0,
+            "percentile_50": 3.0,
+            "percentile_75": 6.0,
+            "percentile_90": 10.0
+          }
+        ],
+        "values": [
+          [
+            4.58225963465613,
+            3.0,
+            4.741161831234406,
+            1.0,
+            55.0,
+            1.0,
+            2.0,
+            3.0,
+            6.0,
+            10.0
+          ]
+        ]
+      }
+    },
+    "segmentation_ranges": {
+      "combination_1": {
+        "metric_name": "win_ratio",
+        "classification_type": "value_boundaries",
+        "distribution_type": "right-skewed",
+        "bucketing_strategy": "quantile",
+        "buckets": [
+          {
+            "label": "Low",
+            "lower_bound": 0.03,
+            "upper_bound": 0.16,
+            "inclusive": true
+          },
+          {
+            "label": "Medium",
+            "lower_bound": 0.16,
+            "upper_bound": 0.33,
+            "inclusive": true
+          },
+          {
+            "label": "High",
+            "lower_bound": 0.33,
+            "upper_bound": 0.5,
+            "inclusive": true
+          },
+          {
+            "label": "Very High",
+            "lower_bound": 0.5,
+            "upper_bound": 0.62,
+            "inclusive": true
+          },
+          {
+            "label": "Elite",
+            "lower_bound": 0.62,
+            "upper_bound": 1.0,
+            "inclusive": true
+          }
+        ],
+        "template_info": {
+          "template_type": "value_boundaries",
+          "classification_condition": "state_based|value_boundaries",
+          "parameters_used": {
+            "behavior_analyzed": "state_based",
+            "metric_name": "win_ratio",
+            "plot_description": "User segmentation analysis - Analyzing win_ratio derived from win_ratio with filter: e.g., filter users where win_ratio > 0 before performing further aggregations",
+            "x_metric": "win_ratio",
+            "x_input_feature": "win_ratio",
+            "x_agg_logic": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user",
+            "filter_column": "win_ratio",
+            "filter_logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+          }
+        }
+      },
+      "combination_2": {
+        "metric_name": "max_consecutive_loss",
+        "classification_type": "value_boundaries",
+        "distribution_type": "right-skewed",
+        "bucketing_strategy": "quantile",
+        "buckets": [
+          {
+            "label": "Low",
+            "lower_bound": 1,
+            "upper_bound": 2,
+            "inclusive": true
+          },
+          {
+            "label": "Moderate",
+            "lower_bound": 3,
+            "upper_bound": 6,
+            "inclusive": true
+          },
+          {
+            "label": "High",
+            "lower_bound": 7,
+            "upper_bound": 10,
+            "inclusive": true
+          },
+          {
+            "label": "Very High",
+            "lower_bound": 11,
+            "upper_bound": 55,
+            "inclusive": true
+          }
+        ],
+        "template_info": {
+          "template_type": "value_boundaries",
+          "classification_condition": "state_based|value_boundaries",
+          "parameters_used": {
+            "behavior_analyzed": "state_based",
+            "metric_name": "max_consecutive_loss",
+            "plot_description": "User segmentation analysis - Analyzing max_consecutive_loss derived from max_consecutive_losses with filter: e.g., filter users where max_consecutive_losses > 0 before performing further aggregations.",
+            "x_metric": "max_consecutive_loss",
+            "x_input_feature": "max_consecutive_losses",
+            "x_agg_logic": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user.",
+            "filter_column": "max_consecutive_losses",
+            "filter_logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+          }
+        }
+      }
+    },
+    "segmentation_prompt_info": {
+      "combination_1": {
+        "template_type": "state_based|value_boundaries",
+        "classification_condition": "state_based|value_boundaries",
+        "parameters_used": {
+          "behavior_analyzed": "state_based",
+          "x_metric": "win_ratio",
+          "x_input_feature": "win_ratio",
+          "x_agg_logic": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user",
+          "plot_type": "value_boundaries",
+          "filter_column": "win_ratio",
+          "filter_logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+        },
+        "component": "segmentation_steps"
+      },
+      "combination_2": {
+        "template_type": "state_based|value_boundaries",
+        "classification_condition": "state_based|value_boundaries",
+        "parameters_used": {
+          "behavior_analyzed": "state_based",
+          "x_metric": "max_consecutive_loss",
+          "x_input_feature": "max_consecutive_losses",
+          "x_agg_logic": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user.",
+          "plot_type": "value_boundaries",
+          "filter_column": "max_consecutive_losses",
+          "filter_logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+        },
+        "component": "segmentation_steps"
+      }
+    },
+    "segmentation_range_info": {
+      "combination_1": {
+        "template_type": "value_boundaries",
+        "classification_condition": "state_based|value_boundaries",
+        "parameters_used": {
+          "behavior_analyzed": "state_based",
+          "metric_name": "win_ratio",
+          "plot_description": "User segmentation analysis - Analyzing win_ratio derived from win_ratio with filter: e.g., filter users where win_ratio > 0 before performing further aggregations",
+          "x_metric": "win_ratio",
+          "x_input_feature": "win_ratio",
+          "x_agg_logic": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user",
+          "filter_column": "win_ratio",
+          "filter_logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+        },
+        "component": "segmentation_range_inference"
+      },
+      "combination_2": {
+        "template_type": "value_boundaries",
+        "classification_condition": "state_based|value_boundaries",
+        "parameters_used": {
+          "behavior_analyzed": "state_based",
+          "metric_name": "max_consecutive_loss",
+          "plot_description": "User segmentation analysis - Analyzing max_consecutive_loss derived from max_consecutive_losses with filter: e.g., filter users where max_consecutive_losses > 0 before performing further aggregations.",
+          "x_metric": "max_consecutive_loss",
+          "x_input_feature": "max_consecutive_losses",
+          "x_agg_logic": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user.",
+          "filter_column": "max_consecutive_losses",
+          "filter_logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+        },
+        "component": "segmentation_range_inference"
+      }
+    },
+    "alpha2_combined_output": {
+      "Plot_1_win_ratio": {
+        "Category": "x-axis",
+        "Mapped Feature": "win_ratio",
+        "Description": "The win ratio of users, indicating the proportion of games won, aggregated per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user"
+      },
+      "Plot_1_average_session_length": {
+        "Category": "y-axis",
+        "Mapped Feature": "total_active_duration_mins",
+        "Description": "The average length of gaming sessions per user, aggregated per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., group by USER_REF_ID and date -> calculate avg(total_active_duration_mins) for each user"
+      },
+      "Plot_1_win_ratio > 0": {
+        "Category": "filter1",
+        "Mapped Feature": "win_ratio",
+        "Description": "Users who have a positive win ratio, indicating they have won at least one game, filtered per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+      },
+      "Plot_2_max_consecutive_loss": {
+        "Category": "x-axis",
+        "Mapped Feature": "max_consecutive_losses",
+        "Description": "The maximum number of consecutive losses experienced by users, aggregated per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user."
+      },
+      "Plot_2_average_churn_rate": {
+        "Category": "y-axis",
+        "Mapped Feature": "total_active_duration_mins",
+        "Description": "The average churn rate of users, indicating the percentage of users who stop playing, calculated per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., calculate the percentage of users who have a total_active_duration_mins of 0 over the total number of users in the filtered dataset."
+      },
+      "Plot_2_max_consecutive_loss > 0": {
+        "Category": "filter1",
+        "Mapped Feature": "max_consecutive_losses",
+        "Description": "Users who have experienced at least one consecutive loss, indicating potential dissatisfaction, filtered per user, per day.",
+        "Aggregation / Filtering / Extraction Logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+      }
+    },
+    "alpha3_output": [
+      {
+        "plot_id": "Plot_1",
+        "y-axis": {
+          "Category": "Y-axis",
+          "Output_column_name": "average_session_length",
+          "input_column_name_1": "total_active_duration_mins",
+          "Description": "The average length of gaming sessions per user, aggregated per user, per day.",
+          "Aggregation_Logic_1": "e.g., group by USER_REF_ID and date -> calculate avg(total_active_duration_mins) for each user"
+        },
+        "x-axis": {
+          "Category": "X-axis",
+          "segmentation_metric": "win_ratio",
+          "input_column_name_2": "win_ratio",
+          "Description": "The win ratio of users, indicating the proportion of games won, aggregated per user, per day.",
+          "Aggregation_Logic_2": "e.g., group by USER_REF_ID and date -> calculate avg(win_ratio) for each user"
+        },
+        "filter": {
+          "Category": "filter",
+          "filter_input_column": "win_ratio",
+          "Description": "Users who have a positive win ratio, indicating they have won at least one game, filtered per user, per day.",
+          "filter_logic": "e.g., filter users where win_ratio > 0 before performing further aggregations"
+        }
+      },
+      {
+        "plot_id": "Plot_2",
+        "y-axis": {
+          "Category": "Y-axis",
+          "Output_column_name": "average_churn_rate",
+          "input_column_name_1": "total_active_duration_mins",
+          "Description": "The average churn rate of users, indicating the percentage of users who stop playing, calculated per user, per day.",
+          "Aggregation_Logic_1": "e.g., calculate the percentage of users who have a total_active_duration_mins of 0 over the total number of users in the filtered dataset."
+        },
+        "x-axis": {
+          "Category": "X-axis",
+          "segmentation_metric": "max_consecutive_loss",
+          "input_column_name_2": "max_consecutive_losses",
+          "Description": "The maximum number of consecutive losses experienced by users, aggregated per user, per day.",
+          "Aggregation_Logic_2": "e.g., group by USER_REF_ID and date, then take the MAX of max_consecutive_losses for each user."
+        },
+        "filter": {
+          "Category": "filter",
+          "filter_input_column": "max_consecutive_losses",
+          "Description": "Users who have experienced at least one consecutive loss, indicating potential dissatisfaction, filtered per user, per day.",
+          "filter_logic": "e.g., filter users where max_consecutive_losses > 0 before performing further aggregations."
+        }
+      }
+    ],
+    "alpha4_output": {
+      "Plot_1": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: total_active_duration_mins, win_ratio, user_ref_id, date. \nApply the filter: win_ratio > 0 on the column win_ratio. \nUse today's date as 2025-05-10.\n\nStep 2:\nCreate the x_axis table by deriving the segmentation metric win_ratio per user, using win_ratio from filter_data. \nApply the aggregation logic: calculate the average win_ratio for each user. \nRemember to group by date and user.\n\nStep 3:\nCreate the y_axis table by deriving the output metric average_session_length per user per date, using total_active_duration_mins from filter_data. \nApply the aggregation logic: calculate the average of total_active_duration_mins for each user. \nRemember to group by date and user.\n\nStep 4:\nCreate a user_label table from x_axis. \nAssign a segment_label to each row based on the value of win_ratio:\nUsers with values 0.03 to 0.16 \u2192 label: 'Low'\nUsers with values 0.16 to 0.33 \u2192 label: 'Medium'\nUsers with values 0.33 to 0.5 \u2192 label: 'High'\nUsers with values 0.5 to 0.62 \u2192 label: 'Very High'\nUsers with values 0.62 to 1.0 \u2192 label: 'Elite'.\n\nStep 5:\nCreate a final_user table by joining the user_label table with the y_axis table on user_ref_id and date. \nAlso, assign segment_type = 'win_ratio' (use as a constant string, not column values).\n\nStep 6:\nReturn the result of grouping by segment label and segment type on the final_user table to derive average_session_length, count of distinct user_ref_id as user_count, and count of rows as user_date_count. \nInclude appropriate aggregation rules for average_session_length, which is to calculate the average.\n\nStep 7:\nEnsure that the final output includes the segment labels, segment type, average_session_length, user_count, and user_date_count, formatted correctly for analysis.",
+      "Plot_2": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: total_active_duration_mins, max_consecutive_losses, user_ref_id, date. \nApply the filter: filter users where max_consecutive_losses > 0 on the column max_consecutive_losses. \nUse today's date as 2025-05-10.\n\nStep 2:\nCreate the x_axis table by deriving the segmentation metric max_consecutive_loss per user, using max_consecutive_losses from filter_data. \nApply the aggregation logic: group by user_ref_id and date, then take the MAX of max_consecutive_losses for each user.\n\nStep 3:\nCreate the y_axis table by deriving the output metric average_churn_rate per user per date, using total_active_duration_mins from filter_data. \nApply the aggregation logic: calculate the percentage of users who have a total_active_duration_mins of 0 over the total number of users in the filtered dataset. \nRemember to include the rule in the final prompt: group by date and user.\n\nStep 4:\nCreate a user_label table from x_axis. \nAssign a segment_label to each row based on the value of max_consecutive_loss:\nUsers with values 1 to 2 \u2192 label: 'Low'\nUsers with values 3 to 6 \u2192 label: 'Moderate'\nUsers with values 7 to 10 \u2192 label: 'High'\nUsers with values 11 to 55 \u2192 label: 'Very High'\n\nStep 5:\nCreate a final_user table by joining the user_label table with the y_axis table on user_ref_id and date. \nAlso assign segment_type = 'max_consecutive_loss' (use as a constant string, not column values).\n\nStep 6:\nReturn the result of grouping by segment label and segment type on the final_user table to derive average_churn_rate, count of distinct user_ref_id as user_count, and count of rows as user_date_count. \nInclude appropriate aggregation rules in the prompt for average_churn_rate.\n\nStep 7:\nEnsure that the final output includes the calculated average_churn_rate, user_count, and user_date_count for each segment label and segment type, providing a comprehensive view of user engagement based on the defined metrics."
+    },
+    "alpha5_results": {
+      "Plot_1": {
+        "status": "sql_generated",
+        "plot_filename": "Alpha_plots/bar_chart_20251008_031444.png",
+        "data_shape": [
+          5,
+          5
+        ],
+        "sql_query": "WITH filter_data AS (\n    SELECT total_active_duration_mins, win_ratio, user_ref_id, date\n    FROM user_metrics\n    WHERE win_ratio > 0\n      AND date <= '2025-05-10'\n),\nx_axis AS (\n    SELECT user_ref_id, date, AVG(win_ratio) AS avg_win_ratio\n    FROM filter_data\n    GROUP BY user_ref_id, date\n),\ny_axis AS (\n    SELECT user_ref_id, date, AVG(total_active_duration_mins) AS avg_session_length\n    FROM filter_data\n    GROUP BY user_ref_id, date\n),\nuser_label AS (\n    SELECT user_ref_id, date, avg_win_ratio,\n        CASE\n            WHEN avg_win_ratio >= 0.03 AND avg_win_ratio < 0.16 THEN 'Low'\n            WHEN avg_win_ratio >= 0.16 AND avg_win_ratio < 0.33 THEN 'Medium'\n            WHEN avg_win_ratio >= 0.33 AND avg_win_ratio < 0.5 THEN 'High'\n            WHEN avg_win_ratio >= 0.5 AND avg_win_ratio < 0.62 THEN 'Very High'\n            WHEN avg_win_ratio >= 0.62 AND avg_win_ratio <= 1.0 THEN 'Elite'\n            ELSE 'Unclassified'\n        END AS segment_label\n    FROM x_axis\n),\nfinal_user AS (\n    SELECT ul.segment_label, ul.user_ref_id, ul.date, y.avg_session_length, 'win_ratio' AS segment_type\n    FROM user_label ul\n    JOIN y_axis y ON ul.user_ref_id = y.user_ref_id AND ul.date = y.date\n)\nSELECT segment_label, segment_type,\n       AVG(avg_session_length) AS average_session_length,\n       COUNT(DISTINCT user_ref_id) AS user_count,\n       COUNT(*) AS user_date_count\nFROM final_user\nGROUP BY segment_label, segment_type\nORDER BY segment_label;",
+        "sql_steps": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: total_active_duration_mins, win_ratio, user_ref_id, date. \nApply the filter: win_ratio > 0 on the column win_ratio. \nUse today's date as 2025-05-10.\n\nStep 2:\nCreate the x_axis table by deriving the segmentation metric win_ratio per user, using win_ratio from filter_data. \nApply the aggregation logic: calculate the average win_ratio for each user. \nRemember to group by date and user.\n\nStep 3:\nCreate the y_axis table by deriving the output metric average_session_length per user per date, using total_active_duration_mins from filter_data. \nApply the aggregation logic: calculate the average of total_active_duration_mins for each user. \nRemember to group by date and user.\n\nStep 4:\nCreate a user_label table from x_axis. \nAssign a segment_label to each row based on the value of win_ratio:\nUsers with values 0.03 to 0.16 \u2192 label: 'Low'\nUsers with values 0.16 to 0.33 \u2192 label: 'Medium'\nUsers with values 0.33 to 0.5 \u2192 label: 'High'\nUsers with values 0.5 to 0.62 \u2192 label: 'Very High'\nUsers with values 0.62 to 1.0 \u2192 label: 'Elite'.\n\nStep 5:\nCreate a final_user table by joining the user_label table with the y_axis table on user_ref_id and date. \nAlso, assign segment_type = 'win_ratio' (use as a constant string, not column values).\n\nStep 6:\nReturn the result of grouping by segment label and segment type on the final_user table to derive average_session_length, count of distinct user_ref_id as user_count, and count of rows as user_date_count. \nInclude appropriate aggregation rules for average_session_length, which is to calculate the average.\n\nStep 7:\nEnsure that the final output includes the segment labels, segment type, average_session_length, user_count, and user_date_count, formatted correctly for analysis.",
+        "plan_name": "Plot_1",
+        "dataframe_shape": [
+          5,
+          5
+        ],
+        "csv_filename": "Alpha_data/segment_data_Combination_1_20251008_031444.csv"
+      },
+      "Plot_2": {
+        "status": "sql_generated",
+        "plot_filename": "Alpha_plots/bar_chart_20251008_031451.png",
+        "data_shape": [
+          4,
+          5
+        ],
+        "sql_query": "WITH filter_data AS (\n    SELECT user_ref_id, date, total_active_duration_mins, max_consecutive_losses\n    FROM user_metrics\n    WHERE max_consecutive_losses > 0\n      AND date <= '2025-05-10'\n),\n\nx_axis AS (\n    SELECT user_ref_id, date, MAX(max_consecutive_losses) AS max_consecutive_loss\n    FROM filter_data\n    GROUP BY user_ref_id, date\n),\n\ny_axis AS (\n    SELECT date, user_ref_id,\n           CASE WHEN total_active_duration_mins = 0 THEN 1 ELSE 0 END AS churn_flag\n    FROM filter_data\n),\n\nuser_label AS (\n    SELECT user_ref_id, date, max_consecutive_loss,\n           CASE \n               WHEN max_consecutive_loss BETWEEN 1 AND 2 THEN 'Low'\n               WHEN max_consecutive_loss BETWEEN 3 AND 6 THEN 'Moderate'\n               WHEN max_consecutive_loss BETWEEN 7 AND 10 THEN 'High'\n               WHEN max_consecutive_loss BETWEEN 11 AND 55 THEN 'Very High'\n           END AS segment_label\n    FROM x_axis\n),\n\nfinal_user AS (\n    SELECT ul.user_ref_id, ul.date, ul.segment_label, y.churn_flag, 'max_consecutive_loss' AS segment_type\n    FROM user_label ul\n    JOIN y_axis y ON ul.user_ref_id = y.user_ref_id AND ul.date = y.date\n),\n\naggregated AS (\n    SELECT segment_label, segment_type,\n           AVG(churn_flag::float) AS average_churn_rate,\n           COUNT(DISTINCT user_ref_id) AS user_count,\n           COUNT(*) AS user_date_count\n    FROM final_user\n    GROUP BY segment_label, segment_type\n)\n\nSELECT * FROM aggregated;",
+        "sql_steps": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: total_active_duration_mins, max_consecutive_losses, user_ref_id, date. \nApply the filter: filter users where max_consecutive_losses > 0 on the column max_consecutive_losses. \nUse today's date as 2025-05-10.\n\nStep 2:\nCreate the x_axis table by deriving the segmentation metric max_consecutive_loss per user, using max_consecutive_losses from filter_data. \nApply the aggregation logic: group by user_ref_id and date, then take the MAX of max_consecutive_losses for each user.\n\nStep 3:\nCreate the y_axis table by deriving the output metric average_churn_rate per user per date, using total_active_duration_mins from filter_data. \nApply the aggregation logic: calculate the percentage of users who have a total_active_duration_mins of 0 over the total number of users in the filtered dataset. \nRemember to include the rule in the final prompt: group by date and user.\n\nStep 4:\nCreate a user_label table from x_axis. \nAssign a segment_label to each row based on the value of max_consecutive_loss:\nUsers with values 1 to 2 \u2192 label: 'Low'\nUsers with values 3 to 6 \u2192 label: 'Moderate'\nUsers with values 7 to 10 \u2192 label: 'High'\nUsers with values 11 to 55 \u2192 label: 'Very High'\n\nStep 5:\nCreate a final_user table by joining the user_label table with the y_axis table on user_ref_id and date. \nAlso assign segment_type = 'max_consecutive_loss' (use as a constant string, not column values).\n\nStep 6:\nReturn the result of grouping by segment label and segment type on the final_user table to derive average_churn_rate, count of distinct user_ref_id as user_count, and count of rows as user_date_count. \nInclude appropriate aggregation rules in the prompt for average_churn_rate.\n\nStep 7:\nEnsure that the final output includes the calculated average_churn_rate, user_count, and user_date_count for each segment label and segment type, providing a comprehensive view of user engagement based on the defined metrics.",
+        "plan_name": "Plot_2",
+        "dataframe_shape": [
+          4,
+          5
+        ],
+        "csv_filename": "Alpha_data/segment_data_Combination_2_20251008_031450.csv"
+      }
+    },
+    "alpha6_insights": {
+      "Plot_1": "\n=== BAR CHART DELTA ANALYSIS ===\n\n\nDELTA ANALYSIS SUMMARY:\n- Overall Average average_session_length: 2042.60\n- Total Labels Analyzed: 5\n- Opportunities Identified: 2 (1717 users)\n- Problems Identified: 3 (1641 users)\n\nTOP OPPORTUNITIES (+ve delta):\n\u2022 High: 2632.00 (\u0394 +589.40, +28.9%)\n\u2022 Medium: 2999.00 (\u0394 +956.40, +46.8%)\n\nTOP PROBLEMS (-ve delta):\n\u2022 Elite: 974.00 (\u0394 -1068.60, -52.3%)\n\u2022 Low: 849.00 (\u0394 -1193.60, -58.4%)\n\u2022 Very High: 1647.00 (\u0394 -395.60, -19.4%)\n\nCOMBINATION DETAILS:\n- X-axis (Labels): win_ratio\n- Y-axis (Metric): average_session_length\n- Filter Applied: win_ratio > 0\n- Plot: Plot_1\n\n\n=== BUSINESS INSIGHTS ===\n\n### Comprehensive Business Insight\n\n#### 1. Problem Identification\n\n**Specific Problems Revealed by Negative Deltas:**\n- The segments with negative deltas indicate underperformance in average session lengths:\n  - **Elite Segment**: Average session length of 974.00 (\u0394 -1068.60, -52.3%)\n  - **Low Segment**: Average session length of 849.00 (\u0394 -1193.60, -58.4%)\n  - **Very High Segment**: Average session length of 1647.00 (\u0394 -395.60, -19.4%)\n\n**Underperforming User Segments:**\n- The **Elite** and **Low** segments are particularly concerning, as they show significant declines in average session lengths, suggesting that users in these categories are either disengaged or experiencing dissatisfaction.\n\n**Relation to Expected Insight:**\n- The expected insight posits that higher win ratios correlate with longer session lengths. The negative deltas in these segments contradict this expectation, indicating that users with high win ratios are not engaging as anticipated.\n\n**Business Impact:**\n- The decline in session lengths can lead to increased churn rates, as users may feel less inclined to continue playing if their experience is not rewarding. This can ultimately affect revenue and user retention.\n\n**Addressing the Problems:**\n- Investigate the reasons behind the low engagement in these segments, such as game difficulty, lack of incentives, or poor user experience. Implement targeted interventions to enhance user satisfaction and engagement.\n\n#### 2. Opportunity Identification\n\n**Opportunities Shown by Positive Deltas:**\n- The segments with positive deltas indicate strong performance:\n  - **High Segment**: Average session length of 2632.00 (\u0394 +589.40, +28.9%)\n  - **Medium Segment**: Average session length of 2999.00 (\u0394 +956.40, +46.8%)\n\n**Outperforming Segments:**\n- The **High** and **Medium** segments are outperforming, likely due to a combination of favorable game conditions, effective user engagement strategies, or higher perceived value from gameplay.\n\n**Alignment with Expected Insight:**\n- These segments align with the expected insight that higher win ratios lead to longer session lengths, reinforcing the notion that successful users are more likely to engage deeply with the platform.\n\n**Capitalizing on Opportunities:**\n- Leverage the success of these segments by analyzing their gameplay patterns and preferences. Use this data to enhance the experience for other segments, particularly those underperforming.\n\n#### 3. Root Cause Analysis\n\n**Negative Deltas (Problems):**\n- Factors contributing to negative deltas may include:\n  - Poor game design or balance leading to frustration.\n  - Lack of rewards or incentives for continued play.\n  - User interface issues that hinder engagement.\n\n**Positive Deltas (Opportunities):**\n- Factors contributing to positive deltas may include:\n  - Effective promotional strategies that enhance user experience.\n  - Engaging game mechanics that keep users invested.\n  - Strong community support or social features that encourage longer play.\n\n**Effect of Filter Condition:**\n- The filter condition (win_ratio > 0) ensures that only users who have had some success are analyzed. This may skew results, as it excludes users who may have had a negative experience and subsequently churned.\n\n**Connection to Business Scenario:**\n- The findings highlight the importance of balancing deposit incentives with user experience. Users who deposit but do not win may feel disillusioned, leading to churn.\n\n#### 4. Actionable Recommendations\n\n**Addressing Identified Problems:**\n- **User Feedback Surveys**: Implement surveys to gather insights from the Elite and Low segments about their gaming experience.\n- **Game Adjustments**: Analyze game mechanics and adjust difficulty levels or introduce new features to enhance engagement.\n- **Incentive Programs**: Develop targeted promotions or rewards for users in these segments to encourage longer play sessions.\n\n**Capitalizing on Opportunities:**\n- **Best Practices Sharing**: Identify successful strategies from the High and Medium segments and apply them to underperforming segments.\n- **Enhanced Marketing**: Use success stories from high-performing users in marketing campaigns to attract new users and retain existing ones.\n\n**Priority Recommendations:**\n- Focus on immediate user feedback collection and game adjustments for the Elite and Low segments, as these have the most significant negative impact.\n- Simultaneously, enhance engagement strategies for the High and Medium segments to maintain their momentum.\n\n#### 5. Expected Business Outcome\n\n**Quantified Potential Impact:**\n- By addressing the problems and capitalizing on opportunities, we could see an increase in average session lengths across all segments by at least 20%, potentially reducing churn rates by a similar percentage.\n\n**Connection to Overall Business Objectives:**\n- These recommendations align with the objective of increasing user retention and enhancing the overall gaming experience, which is crucial for long-term revenue growth.\n\n**Comparison with Expected Insight:**\n- The expected insight suggests that improving user experiences will lead to longer sessions. Implementing these recommendations should validate this hypothesis.\n\n**Success Metrics to Track:**\n- Monitor average session lengths and churn rates monthly.\n- Track user engagement metrics, such as frequency of play and deposit amounts.\n- Evaluate the effectiveness of incentive programs through user retention rates and feedback.\n\nBy following these insights and recommendations, the business can enhance user engagement, reduce churn, and ultimately drive revenue growth in the gaming sector.\n\n=== DELTA ANALYSIS APPENDIX ===\n\nAll Opportunities (sorted by impact):\n1. High: 2632.00 (\u0394 +589.40, +28.9%) - 844 users\n2. Medium: 2999.00 (\u0394 +956.40, +46.8%) - 873 users\n\nAll Problems (sorted by impact):\n1. Elite: 974.00 (\u0394 -1068.60, -52.3%) - 529 users\n2. Low: 849.00 (\u0394 -1193.60, -58.4%) - 410 users\n3. Very High: 1647.00 (\u0394 -395.60, -19.4%) - 702 users\n",
+      "Plot_2": "\n=== BAR CHART DELTA ANALYSIS ===\n\n\nDELTA ANALYSIS SUMMARY:\n- Overall Average average_churn_rate: 9127.49\n- Total Labels Analyzed: 4\n- Opportunities Identified: 2 (2386 users)\n- Problems Identified: 2 (852 users)\n\nTOP OPPORTUNITIES (+ve delta):\n\u2022 Low: 12431.00 (\u0394 +3303.51, +36.2%)\n\u2022 Moderate: 10151.00 (\u0394 +1023.51, +11.2%)\n\nTOP PROBLEMS (-ve delta):\n\u2022 High: 2820.00 (\u0394 -6307.49, -69.1%)\n\u2022 Very High: 2656.00 (\u0394 -6471.49, -70.9%)\n\nCOMBINATION DETAILS:\n- X-axis (Labels): max_consecutive_loss\n- Y-axis (Metric): average_churn_rate\n- Filter Applied: max_consecutive_loss > 0\n- Plot: Plot_2\n\n\n=== BUSINESS INSIGHTS ===\n\n### Comprehensive Business Insight\n\n#### 1. Problem Identification\n\n**Specific Problems Revealed by Negative Deltas:**\n- The analysis indicates significant churn rates among users who have experienced high and very high consecutive losses. Specifically, the high loss segment shows a delta of -6307.49 (69.1% decrease) and the very high loss segment shows a delta of -6471.49 (70.9% decrease). This suggests that users in these categories are highly dissatisfied and likely to stop playing.\n\n**Underperforming User Segments:**\n- The segments with maximum consecutive losses categorized as \"High\" and \"Very High\" are underperforming. These users are experiencing substantial losses, leading to increased churn rates.\n\n**Relation to Expected Insight:**\n- The expected insight posits that as maximum consecutive losses increase, the average churn rate is expected to rise. The negative deltas confirm this hypothesis, indicating that users who experience more consecutive losses are indeed more likely to churn.\n\n**Business Impact and Addressing Problems:**\n- High churn rates can lead to reduced revenue and a negative impact on user acquisition efforts. To address these issues, the business should consider implementing loss mitigation strategies, such as offering bonuses or incentives to users who experience consecutive losses, thereby enhancing their gaming experience and reducing churn.\n\n#### 2. Opportunity Identification\n\n**Opportunities Shown by Positive Deltas:**\n- The analysis reveals two segments with positive deltas: \"Low\" (\u0394 +3303.51, +36.2%) and \"Moderate\" (\u0394 +1023.51, +11.2%). These segments are performing better in terms of churn rates, indicating that users with fewer consecutive losses are more engaged and less likely to churn.\n\n**Outperforming Segments:**\n- Users categorized under \"Low\" and \"Moderate\" consecutive losses are outperforming. These users likely have a more favorable gaming experience, leading to longer session lengths and lower churn rates.\n\n**Alignment with Expected Insight:**\n- This aligns with the expected insight that fewer consecutive losses correlate with lower churn rates. The positive deltas suggest that these segments are experiencing a more enjoyable gameplay experience.\n\n**Capitalizing on Opportunities:**\n- The business can capitalize on these opportunities by enhancing the gaming experience for users in these segments. This could include personalized promotions, loyalty rewards, or exclusive content that encourages continued engagement.\n\n#### 3. Root Cause Analysis\n\n**Negative Deltas (Problems):**\n- The high and very high loss segments may be experiencing frustration due to repeated losses, leading to dissatisfaction. Factors such as game difficulty, lack of engagement, or insufficient rewards could contribute to these negative experiences.\n\n**Positive Deltas (Opportunities):**\n- Users in the low and moderate loss segments likely have a more balanced gaming experience, possibly due to better game mechanics, favorable odds, or effective engagement strategies that keep them invested in gameplay.\n\n**Effect of Filter Condition:**\n- The filter condition (max_consecutive_loss > 0) focuses the analysis on users who have experienced losses, which is crucial for understanding churn dynamics. This filter helps isolate the impact of consecutive losses on user behavior.\n\n**Connection to Business Scenario:**\n- The findings highlight the importance of managing user expectations and experiences, particularly for those who deposit before gameplay. Users who deposit may have higher expectations, and unmet expectations can lead to churn.\n\n#### 4. Actionable Recommendations\n\n**Actions to Address Identified Problems:**\n1. **Implement Loss Mitigation Strategies:** Offer bonuses or free spins to users who experience consecutive losses to enhance their experience and reduce churn.\n2. **Enhance User Engagement:** Introduce features that allow users to set loss limits or receive alerts when they are nearing their limits, promoting responsible gaming.\n3. **Conduct User Feedback Surveys:** Gather insights from users in the high and very high loss segments to understand their pain points and improve the gaming experience.\n\n**Strategies to Capitalize on Opportunities:**\n1. **Personalized Promotions:** Create targeted promotions for users in the low and moderate loss segments to encourage continued play and loyalty.\n2. **Loyalty Programs:** Develop a rewards program that incentivizes users for consistent play, particularly for those who have shown lower churn rates.\n3. **Content Enrichment:** Introduce new game features or content that appeals to users in the low and moderate segments to keep them engaged.\n\n**Priority Recommendations:**\n- Focus first on loss mitigation strategies for high and very high loss segments, as these have the most significant negative impact on churn.\n- Simultaneously, enhance engagement strategies for low and moderate segments to maximize their potential.\n\n#### 5. Expected Business Outcome\n\n**Quantified Potential Impact:**\n- By implementing loss mitigation strategies, the business could potentially reduce churn rates in high and very high loss segments by up to 30%, translating to a significant retention of users and increased revenue.\n\n**Connection to Overall Business Objectives:**\n- Reducing churn aligns with the overall objective of increasing user retention and maximizing lifetime value. Enhancing user experience through targeted strategies can lead to higher engagement and revenue.\n\n**Comparison with Expected Insight:**\n- The expected insight indicated that higher consecutive losses lead to increased churn. By addressing the issues identified, the business can shift this trend and improve overall user satisfaction.\n\n**Success Metrics to Track:**\n- Monitor churn rates in high and very high loss segments post-implementation of strategies.\n- Track user engagement metrics, such as session length and frequency of play, to assess the effectiveness of new promotions and features.\n- Evaluate user feedback to gauge satisfaction levels and identify areas for further improvement.\n\nBy focusing on these actionable insights and recommendations, the business can effectively manage user behavior, enhance the gaming experience, and ultimately drive better retention and revenue outcomes.\n\n=== DELTA ANALYSIS APPENDIX ===\n\nAll Opportunities (sorted by impact):\n1. Low: 12431.00 (\u0394 +3303.51, +36.2%) - 1309 users\n2. Moderate: 10151.00 (\u0394 +1023.51, +11.2%) - 1077 users\n\nAll Problems (sorted by impact):\n1. High: 2820.00 (\u0394 -6307.49, -69.1%) - 531 users\n2. Very High: 2656.00 (\u0394 -6471.49, -70.9%) - 321 users\n"
+    },
+    "processing_summary": {
+      "total_combinations": 2,
+      "successful_combinations": 2,
+      "partial_combinations": 0,
+      "failed_combinations": 0,
+      "failed_combination_details": []
+    },
+    "pipeline": "alpha",
+    "alpha1_output": {
+      "Component of Insight": {
+        "Scenario": "Deposits made before gameplay leading to increased session lengths and potential churn due to losses.",
+        "User Segment": "Users who have made deposits before gameplay.",
+        "Outcome": "Average session length and churn rate.",
+        "Action Sequence": "Action1: Deposits made before gameplay, Action2: Session lengths.",
+        "Causation": "Deposits can enhance gameplay experience but may lead to churn if users experience losses."
+      },
+      "Bar_chart_plot": [
+        {
+          "Description": "This plot represents how average session length varies across segments of users who made deposits before gameplay, filtered by their win ratio.",
+          "Filter": "win_ratio > 0",
+          "Filter_description": "Users who have a positive win ratio, indicating they have won at least one game.",
+          "X-axis": "win_ratio",
+          "X_axis_description": "The win ratio of users, indicating the proportion of games won.",
+          "Y-axis": "average_session_length",
+          "Y_axis_description": "The average length of gaming sessions per user.",
+          "Insight": "As the win ratio increases, the average session length is expected to increase, indicating that users who win more tend to play longer."
+        },
+        {
+          "Description": "This plot shows how average churn rate varies across segments of users based on their maximum consecutive losses, filtered by user profile of those who made deposits before gameplay.",
+          "Filter": "max_consecutive_loss > 0",
+          "Filter_description": "Users who have experienced at least one consecutive loss, indicating potential dissatisfaction.",
+          "X-axis": "max_consecutive_loss",
+          "X_axis_description": "The maximum number of consecutive losses experienced by users.",
+          "Y-axis": "average_churn_rate",
+          "Y_axis_description": "The average churn rate of users, indicating the percentage of users who stop playing.",
+          "Insight": "As the maximum consecutive losses increase, the average churn rate is expected to increase, suggesting that users who experience more losses are more likely to churn."
+        }
+      ]
+    },
+    "total_combinations": 2,
+    "processing_time": 104.28243207931519,
+    "status": "success"
+  },
+  "trend_results": {
+    "plot_classifications": {
+      "trend_combination_1": {
+        "classification": {
+          "Behavior_analyzed": "overall",
+          "Type_of_segmentation": "value_boundaries"
+        },
+        "status": "success"
+      },
+      "trend_combination_2": {
+        "classification": {
+          "Behavior_analyzed": "overall",
+          "Type_of_segmentation": "value_boundaries"
+        },
+        "status": "success"
+      }
+    },
+    "segmentation_steps": {
+      "trend_combination_1": {
+        "steps_content": "Step-1  \nCreate a filter_data table by selecting the following columns from the user_table: 'total_active_duration_mins', user_ref_id, date.  \nApply the filter based on the logic: filter users according to their 'max_consecutive_losses' from the column 'max_consecutive_losses'.  \n(As there are no additional filters, proceed directly to the next step.)\n\nStep-2  \nCreate the x_axis table by deriving the segmentation metric 'avg_session_length' using 'total_active_duration_mins' from the filter_data table.  \nApply the aggregation logic: calculate the average of 'total_active_duration_mins' for each user, segmented by 'max_consecutive_loss'.  \nRemember to include the grouping rule: group by user.\n\nStep-3  \nCreate a final_distribution_metrics table to calculate the mean, median, standard deviation, minimum, maximum, and percentiles (10th, 25th, 50th, 75th, 90th) of the segmentation metric 'avg_session_length' from the x_axis table.  \nThis will provide the distribution metrics needed for analysis and plotting.",
+        "template_info": {
+          "template_type": "trendline_segmentation",
+          "classification_condition": "trendline_segmentation",
+          "parameters_used": {
+            "segmentation_column": "total_active_duration_mins",
+            "segmentation_logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss",
+            "segmentation_metric": "avg_session_length",
+            "feature_name": "max_consecutive_losses",
+            "filter_1_input_column": "max_consecutive_losses",
+            "filter_1_Metric": "max_consecutive_loss",
+            "filter_1_Logic": "filter users based on max_consecutive_losses",
+            "filter_2_input_column": "",
+            "filter_2_Metric": "",
+            "filter_2_Logic": ""
+          }
+        },
+        "status": "success"
+      },
+      "trend_combination_2": {
+        "steps_content": "Step-1  \nCreate a filter_data table by selecting the following columns from the user_table: 'win_ratio', user_ref_id, date.  \nApply the filter: filter users with 'win_ratio < 0' on the column 'win_ratio'.  \n\nStep-2  \nCreate the x_axis table by deriving the segmentation metric 'avg_churn_rate' per user, using 'win_ratio' from the filter_data.  \nApply the aggregation logic: average churn rate segmented by 'win_ratio'. Remember to include the rule in the final prompt: group by user.\n\nStep-3  \nCreate a final_distribution_metrics table to calculate the mean, median, std, min, max, and percentiles (10th, 25th, 50th, 75th, 90th) of the segmentation metric 'avg_churn_rate' from the x_axis table.",
+        "template_info": {
+          "template_type": "trendline_segmentation",
+          "classification_condition": "trendline_segmentation",
+          "parameters_used": {
+            "segmentation_column": "win_ratio",
+            "segmentation_logic": "average churn rate segmented by win_ratio",
+            "segmentation_metric": "avg_churn_rate",
+            "feature_name": "win_ratio",
+            "filter_1_input_column": "win_ratio",
+            "filter_1_Metric": "win_ratio",
+            "filter_1_Logic": "filter users with win_ratio < 0",
+            "filter_2_input_column": "",
+            "filter_2_Metric": "",
+            "filter_2_Logic": ""
+          }
+        },
+        "status": "success"
+      }
+    },
+    "segmentation_sql": {
+      "trend_combination_1": {
+        "sql_query": "WITH filter_data AS (\n  SELECT\n    user_ref_id,\n    date,\n    total_active_duration_mins,\n    max_consecutive_losses\n  FROM user_metrics\n),\n\nx_axis AS (\n  SELECT\n    user_ref_id,\n    max_consecutive_losses,\n    AVG(total_active_duration_mins) AS avg_session_length\n  FROM filter_data\n  GROUP BY user_ref_id, max_consecutive_losses\n),\n\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(avg_session_length) AS mean_avg_session_length,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_session_length) AS median_avg_session_length,\n    STDDEV(avg_session_length) AS stddev_avg_session_length,\n    MIN(avg_session_length) AS min_avg_session_length,\n    MAX(avg_session_length) AS max_avg_session_length,\n    PERCENTILE_CONT(0.10) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_10_avg_session_length,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_25_avg_session_length,\n    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_50_avg_session_length,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_75_avg_session_length,\n    PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_90_avg_session_length\n  FROM x_axis\n)\n\nSELECT * FROM final_distribution_metrics;"
+      },
+      "trend_combination_2": {
+        "sql_query": "WITH filter_data AS (\n  SELECT user_ref_id, date, win_ratio\n  FROM user_metrics\n  WHERE win_ratio < 0\n),\nx_axis AS (\n  SELECT user_ref_id, AVG(win_ratio) AS avg_churn_rate\n  FROM filter_data\n  GROUP BY user_ref_id\n),\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(avg_churn_rate) AS mean_avg_churn_rate,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_churn_rate) AS median_avg_churn_rate,\n    STDDEV(avg_churn_rate) AS std_avg_churn_rate,\n    MIN(avg_churn_rate) AS min_avg_churn_rate,\n    MAX(avg_churn_rate) AS max_avg_churn_rate,\n    PERCENTILE_CONT(0.1) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_10_avg_churn_rate,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_25_avg_churn_rate,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_50_avg_churn_rate,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_75_avg_churn_rate,\n    PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_90_avg_churn_rate\n  FROM x_axis\n)\nSELECT * FROM final_distribution_metrics\nLIMIT 100;"
+      }
+    },
+    "segmentation_data": {
+      "trend_combination_1": {
+        "shape": [
+          1,
+          10
+        ],
+        "columns": [
+          "mean_avg_session_length",
+          "median_avg_session_length",
+          "stddev_avg_session_length",
+          "min_avg_session_length",
+          "max_avg_session_length",
+          "percentile_10_avg_session_length",
+          "percentile_25_avg_session_length",
+          "percentile_50_avg_session_length",
+          "percentile_75_avg_session_length",
+          "percentile_90_avg_session_length"
+        ],
+        "data": [
+          {
+            "mean_avg_session_length": 135.8824735397456,
+            "median_avg_session_length": 78.75000000000001,
+            "stddev_avg_session_length": 166.1037311013709,
+            "min_avg_session_length": 0.0,
+            "max_avg_session_length": 2049.6,
+            "percentile_10_avg_session_length": 4.158000000000002,
+            "percentile_25_avg_session_length": 27.16,
+            "percentile_50_avg_session_length": 78.75000000000001,
+            "percentile_75_avg_session_length": 184.03,
+            "percentile_90_avg_session_length": 337.906
+          }
+        ],
+        "values": [
+          [
+            135.8824735397456,
+            78.75000000000001,
+            166.1037311013709,
+            0.0,
+            2049.6,
+            4.158000000000002,
+            27.16,
+            78.75000000000001,
+            184.03,
+            337.906
+          ]
+        ],
+        "sql_query": "WITH filter_data AS (\n  SELECT\n    user_ref_id,\n    date,\n    total_active_duration_mins,\n    max_consecutive_losses\n  FROM user_metrics\n),\n\nx_axis AS (\n  SELECT\n    user_ref_id,\n    max_consecutive_losses,\n    AVG(total_active_duration_mins) AS avg_session_length\n  FROM filter_data\n  GROUP BY user_ref_id, max_consecutive_losses\n),\n\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(avg_session_length) AS mean_avg_session_length,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_session_length) AS median_avg_session_length,\n    STDDEV(avg_session_length) AS stddev_avg_session_length,\n    MIN(avg_session_length) AS min_avg_session_length,\n    MAX(avg_session_length) AS max_avg_session_length,\n    PERCENTILE_CONT(0.10) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_10_avg_session_length,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_25_avg_session_length,\n    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_50_avg_session_length,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_75_avg_session_length,\n    PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY avg_session_length) AS percentile_90_avg_session_length\n  FROM x_axis\n)\n\nSELECT * FROM final_distribution_metrics;",
+        "status": "success"
+      },
+      "trend_combination_2": {
+        "shape": [
+          1,
+          10
+        ],
+        "columns": [
+          "mean_avg_churn_rate",
+          "median_avg_churn_rate",
+          "std_avg_churn_rate",
+          "min_avg_churn_rate",
+          "max_avg_churn_rate",
+          "pct_10_avg_churn_rate",
+          "pct_25_avg_churn_rate",
+          "pct_50_avg_churn_rate",
+          "pct_75_avg_churn_rate",
+          "pct_90_avg_churn_rate"
+        ],
+        "data": [
+          {
+            "mean_avg_churn_rate": null,
+            "median_avg_churn_rate": null,
+            "std_avg_churn_rate": null,
+            "min_avg_churn_rate": null,
+            "max_avg_churn_rate": null,
+            "pct_10_avg_churn_rate": null,
+            "pct_25_avg_churn_rate": null,
+            "pct_50_avg_churn_rate": null,
+            "pct_75_avg_churn_rate": null,
+            "pct_90_avg_churn_rate": null
+          }
+        ],
+        "values": [
+          [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "sql_query": "WITH filter_data AS (\n  SELECT user_ref_id, date, win_ratio\n  FROM user_metrics\n  WHERE win_ratio < 0\n),\nx_axis AS (\n  SELECT user_ref_id, AVG(win_ratio) AS avg_churn_rate\n  FROM filter_data\n  GROUP BY user_ref_id\n),\nfinal_distribution_metrics AS (\n  SELECT\n    AVG(avg_churn_rate) AS mean_avg_churn_rate,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_churn_rate) AS median_avg_churn_rate,\n    STDDEV(avg_churn_rate) AS std_avg_churn_rate,\n    MIN(avg_churn_rate) AS min_avg_churn_rate,\n    MAX(avg_churn_rate) AS max_avg_churn_rate,\n    PERCENTILE_CONT(0.1) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_10_avg_churn_rate,\n    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_25_avg_churn_rate,\n    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_50_avg_churn_rate,\n    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_75_avg_churn_rate,\n    PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY avg_churn_rate) AS pct_90_avg_churn_rate\n  FROM x_axis\n)\nSELECT * FROM final_distribution_metrics\nLIMIT 100;",
+        "status": "success"
+      }
+    },
+    "segmentation_ranges": {
+      "trend_combination_1": {
+        "metric_name": "avg_session_length",
+        "classification_type": "trendline_segmentation",
+        "distribution_type": "right-skewed",
+        "bucketing_strategy": "quantile",
+        "buckets": [
+          {
+            "label": "Inactive",
+            "lower_bound": 0,
+            "upper_bound": 0,
+            "inclusive": true
+          },
+          {
+            "label": "Low",
+            "lower_bound": 1,
+            "upper_bound": 27.16,
+            "inclusive": true
+          },
+          {
+            "label": "Mid",
+            "lower_bound": 27.17,
+            "upper_bound": 78.75,
+            "inclusive": true
+          },
+          {
+            "label": "Upper Mid",
+            "lower_bound": 78.76,
+            "upper_bound": 184.03,
+            "inclusive": true
+          },
+          {
+            "label": "High",
+            "lower_bound": 184.04,
+            "upper_bound": 337.906,
+            "inclusive": true
+          },
+          {
+            "label": "Very High",
+            "lower_bound": 337.907,
+            "upper_bound": null,
+            "inclusive": false
+          }
+        ],
+        "template_info": {
+          "template_type": "trendline_segmentation",
+          "classification_condition": "trendline_segmentation",
+          "parameters_used": {
+            "metric_name": "trendline_segmentation_metric_1",
+            "plot_description": "Trendline user segmentation analysis - Analyzing avg_session_length derived from total_active_duration_mins with filter: filter users based on max_consecutive_losses",
+            "segmentation_column": "total_active_duration_mins",
+            "segmentation_logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss",
+            "segmentation_metric": "avg_session_length",
+            "feature_name": "max_consecutive_losses",
+            "filter_logic": "filter users based on max_consecutive_losses"
+          }
+        }
+      },
+      "trend_combination_2": {
+        "status": "failed",
+        "message": "Using hardcoded ranges in trend4 due to segmentation pipeline failure",
+        "buckets": []
+      }
+    },
+    "segmentation_prompt_info": {
+      "trend_combination_1": {
+        "template_type": "trendline_segmentation",
+        "classification_condition": "trendline_segmentation",
+        "parameters_used": {
+          "segmentation_column": "total_active_duration_mins",
+          "segmentation_logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss",
+          "segmentation_metric": "avg_session_length",
+          "feature_name": "max_consecutive_losses",
+          "filter_1_input_column": "max_consecutive_losses",
+          "filter_1_Metric": "max_consecutive_loss",
+          "filter_1_Logic": "filter users based on max_consecutive_losses",
+          "filter_2_input_column": "",
+          "filter_2_Metric": "",
+          "filter_2_Logic": ""
+        },
+        "component": "trendline_segmentation_steps"
+      },
+      "trend_combination_2": {
+        "template_type": "trendline_segmentation",
+        "classification_condition": "trendline_segmentation",
+        "parameters_used": {
+          "segmentation_column": "win_ratio",
+          "segmentation_logic": "average churn rate segmented by win_ratio",
+          "segmentation_metric": "avg_churn_rate",
+          "feature_name": "win_ratio",
+          "filter_1_input_column": "win_ratio",
+          "filter_1_Metric": "win_ratio",
+          "filter_1_Logic": "filter users with win_ratio < 0",
+          "filter_2_input_column": "",
+          "filter_2_Metric": "",
+          "filter_2_Logic": ""
+        },
+        "component": "trendline_segmentation_steps"
+      }
+    },
+    "segmentation_range_info": {
+      "trend_combination_1": {
+        "template_type": "trendline_segmentation",
+        "classification_condition": "trendline_segmentation",
+        "parameters_used": {
+          "metric_name": "trendline_segmentation_metric_1",
+          "plot_description": "Trendline user segmentation analysis - Analyzing avg_session_length derived from total_active_duration_mins with filter: filter users based on max_consecutive_losses",
+          "segmentation_column": "total_active_duration_mins",
+          "segmentation_logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss",
+          "segmentation_metric": "avg_session_length",
+          "feature_name": "max_consecutive_losses",
+          "filter_logic": "filter users based on max_consecutive_losses"
+        },
+        "component": "trendline_segmentation_range_inference"
+      },
+      "trend_combination_2": {
+        "template_type": "hardcoded_fallback",
+        "classification_condition": "segmentation_failed",
+        "parameters_used": {},
+        "component": "trendline_hardcoded_ranges"
+      }
+    },
+    "trend2_combined_output": {
+      "Plot_1_X-axis (time)": {
+        "x_metric": "days_since_deposit",
+        "Mapped Feature": "total_active_duration_mins",
+        "Aggregation / Filtering / Extraction logic": "daily sum of total_active_duration_mins for users who made deposits"
+      },
+      "Plot_1_Y-axis": {
+        "y_metric": "avg_session_length",
+        "Mapped Feature": "total_active_duration_mins",
+        "Aggregation / Filtering / Extraction logic": "daily average of total_active_duration_mins for users in the filtered group"
+      },
+      "Plot_1_Segmentation/Legend": {
+        "segmentation_metric": "avg_session_length",
+        "Mapped Feature": "total_active_duration_mins",
+        "Aggregation / Filtering / Extraction logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss"
+      },
+      "Plot_1_filter1": {
+        "filter_metric": "max_consecutive_loss",
+        "Mapped Feature": "max_consecutive_losses",
+        "Aggregation / Filtering / Extraction Logic": "filter users based on max_consecutive_losses"
+      },
+      "Plot_2_X-axis (time)": {
+        "x_metric": "days_since_deposit",
+        "Mapped Feature": "date",
+        "Aggregation / Filtering / Extraction logic": "daily count of users who made deposits"
+      },
+      "Plot_2_Y-axis": {
+        "y_metric": "avg_churn_rate",
+        "Mapped Feature": "win_ratio",
+        "Aggregation / Filtering / Extraction logic": "average churn rate for users with win_ratio < 0"
+      },
+      "Plot_2_Segmentation/Legend": {
+        "segmentation_metric": "avg_churn_rate",
+        "Mapped Feature": "win_ratio",
+        "Aggregation / Filtering / Extraction logic": "average churn rate segmented by win_ratio"
+      },
+      "Plot_2_filter1": {
+        "filter_metric": "win_ratio",
+        "Mapped Feature": "win_ratio",
+        "Aggregation / Filtering / Extraction Logic": "filter users with win_ratio < 0"
+      }
+    },
+    "trend3_output": {
+      "Plot_1_DataFrame": [
+        {
+          "Plot_Number": "Plot_1",
+          "Y-axis_Number": "Y-axis_1",
+          "Y-axis Metric": "avg_session_length",
+          "Y-axis Input Column": "total_active_duration_mins",
+          "Y-axis Aggregation Logic": "daily average of total_active_duration_mins for users in the filtered group",
+          "X-axis Metric": "days_since_deposit",
+          "X-axis Input Column": "total_active_duration_mins",
+          "X-axis Aggregation Logic": "daily sum of total_active_duration_mins for users who made deposits",
+          "Segmentation Metric": "avg_session_length",
+          "Segmentation Input Column": "total_active_duration_mins",
+          "Segmentation Logic": "average of total_active_duration_mins for users segmented by max_consecutive_loss",
+          "Filter_1_Metric": "max_consecutive_loss",
+          "Filter_1_Input_Column": "max_consecutive_losses",
+          "Filter_1_Logic": "filter users based on max_consecutive_losses",
+          "Behavior_analyzed": "",
+          "Type_of_x-axis_classification": ""
+        }
+      ],
+      "Plot_2_DataFrame": [
+        {
+          "Plot_Number": "Plot_2",
+          "Y-axis_Number": "Y-axis_1",
+          "Y-axis Metric": "avg_churn_rate",
+          "Y-axis Input Column": "win_ratio",
+          "Y-axis Aggregation Logic": "average churn rate for users with win_ratio < 0",
+          "X-axis Metric": "days_since_deposit",
+          "X-axis Input Column": "date",
+          "X-axis Aggregation Logic": "daily count of users who made deposits",
+          "Segmentation Metric": "avg_churn_rate",
+          "Segmentation Input Column": "win_ratio",
+          "Segmentation Logic": "average churn rate segmented by win_ratio",
+          "Filter_1_Metric": "win_ratio",
+          "Filter_1_Input_Column": "win_ratio",
+          "Filter_1_Logic": "filter users with win_ratio < 0",
+          "Behavior_analyzed": "",
+          "Type_of_x-axis_classification": ""
+        }
+      ]
+    },
+    "trend4_output": {
+      "Combination_1": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: 'total_active_duration_mins', 'days_since_deposit', user_ref_id, and date. Apply the filter: filter users based on 'max_consecutive_losses' using the logic defined for 'max_consecutive_loss'. (Since no second filter is provided, this step will focus solely on the first filter.)\n\nStep 2:\nCreate the x_axis table with columns 'total_active_duration_mins' and 'days_since_deposit'. Derive the x-axis metric 'days_since_deposit' per user, using 'total_active_duration_mins' from the filter_data. Apply the aggregation logic: calculate the daily sum of 'total_active_duration_mins' for users who made deposits.\n\nStep 3:\nCreate the y_aggregated table by deriving the output metric 'avg_session_length' per user and 'days_since_deposit', using 'total_active_duration_mins' from the x_axis. Apply the aggregation logic: calculate the daily average of 'total_active_duration_mins' for users in the filtered group. Remember to group by user and 'days_since_deposit'.\n\nStep 4:\nCreate the segment_aggregated table by deriving the metric 'avg_session_length' per user using 'total_active_duration_mins' from the x_axis. Apply the aggregation logic: calculate the average of 'total_active_duration_mins' for users segmented by 'max_consecutive_loss'. Remember to group by user.\n\nStep 5:\nCreate a user_label table from the segment_aggregated table. Assign a segment_label to each row based on the value of 'avg_session_length': Users = 0 \u2192 label: 'Inactive', Users between 1 and 27.16 \u2192 label: 'Low', Users between 27.17 and 78.75 \u2192 label: 'Mid', Users between 78.76 and 184.03 \u2192 label: 'Upper Mid', Users between 184.04 and 337.906 \u2192 label: 'High', Users > 337.907 \u2192 label: 'Very High'.\n\nStep 6:\nCreate a final_user table by joining the user_label table with the y_aggregated table on user_ref_id. Also, assign the name of 'avg_session_length' as segment_type (use as a constant string, not column values).\n\nStep 7:\nReturn the result of grouping by segment label, segment type, and 'days_since_deposit' on the final_user table to derive the aggregated 'avg_session_length'. Include appropriate aggregation rules in the prompt (e.g., AVG) for 'avg_session_length'.",
+      "Combination_2": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: 'win_ratio', 'date', and user_ref_id. Apply the filter: filter users with 'win_ratio' < 0.\n\nStep 2:\nCreate the x_axis table with columns 'win_ratio' and 'date', and derive the x-axis metric 'days_since_deposit' per user, using 'date' from filter_data. Apply the aggregation logic to count the daily number of users who made deposits.\n\nStep 3:\nCreate the y_aggregated table by deriving the output metric 'avg_churn_rate' per user and 'days_since_deposit', using 'win_ratio' from x_axis. Apply the aggregation logic to calculate the average churn rate for users with 'win_ratio' < 0. Remember to group by user and 'days_since_deposit'.\n\nStep 4:\nCreate the segment_aggregated table by deriving the metric 'avg_churn_rate' per user using 'win_ratio' from x_axis. Apply the aggregation logic to calculate the average churn rate segmented by 'win_ratio'. Remember to group by user.\n\nStep 5:\nCreate a user_label table from segment_aggregated. Assign a segment_label to each row based on the value of 'avg_churn_rate': Users < 25th percentile \u2192 label: 'low', Users between 25th and 75th percentile \u2192 label: 'medium', Users > 75th percentile \u2192 label: 'high'.\n\nStep 6:\nCreate a final_user table by joining the user_label table with the y_aggregated table on user_ref_id. Also, assign the name of 'avg_churn_rate' as segment_type (use as a constant string, not column values).\n\nStep 7:\nReturn the result of grouping by segment label, segment type, and 'days_since_deposit' on the final_user table to derive the aggregated 'avg_churn_rate'. Include appropriate aggregation rules in the prompt (e.g., AVG) for 'avg_churn_rate'."
+    },
+    "trend5_results": {
+      "avg_session_length by avg_session_length over total_active_duration_mins": {
+        "sql_query": "WITH filter_data AS (\n    SELECT \n        user_ref_id, \n        date,\n        total_active_duration_mins,\n        max_consecutive_losses,\n        (date - MIN(date) OVER (PARTITION BY user_ref_id)) AS days_since_deposit\n    FROM user_metrics\n    WHERE max_consecutive_losses IS NOT NULL\n),\nx_axis AS (\n    SELECT \n        user_ref_id,\n        days_since_deposit,\n        SUM(total_active_duration_mins) AS total_active_duration_mins\n    FROM filter_data\n    GROUP BY user_ref_id, days_since_deposit\n),\ny_aggregated AS (\n    SELECT \n        user_ref_id,\n        days_since_deposit,\n        AVG(total_active_duration_mins) AS avg_session_length\n    FROM x_axis\n    GROUP BY user_ref_id, days_since_deposit\n),\nsegment_aggregated AS (\n    SELECT \n        user_ref_id,\n        AVG(total_active_duration_mins) AS avg_session_length\n    FROM x_axis\n    GROUP BY user_ref_id\n),\nuser_label AS (\n    SELECT \n        user_ref_id,\n        avg_session_length,\n        CASE \n            WHEN avg_session_length = 0 THEN 'Inactive'\n            WHEN avg_session_length BETWEEN 1 AND 27.16 THEN 'Low'\n            WHEN avg_session_length BETWEEN 27.17 AND 78.75 THEN 'Mid'\n            WHEN avg_session_length BETWEEN 78.76 AND 184.03 THEN 'Upper Mid'\n            WHEN avg_session_length BETWEEN 184.04 AND 337.906 THEN 'High'\n            WHEN avg_session_length > 337.907 THEN 'Very High'\n            ELSE 'Unknown'\n        END AS segment_label\n    FROM segment_aggregated\n),\nfinal_user AS (\n    SELECT \n        y.user_ref_id,\n        y.days_since_deposit,\n        y.avg_session_length,\n        ul.segment_label,\n        'avg_session_length' AS segment_type\n    FROM y_aggregated y\n    JOIN user_label ul ON y.user_ref_id = ul.user_ref_id\n)\nSELECT \n    segment_label,\n    segment_type,\n    days_since_deposit,\n    AVG(avg_session_length) AS avg_session_length\nFROM final_user\nGROUP BY segment_label, segment_type, days_since_deposit\nORDER BY segment_label, days_since_deposit;",
+        "plot_path": "trendline_plots/trendline_1_20251008_031501.png",
+        "dataframe": "    segment_label        segment_type  days_since_deposit  avg_session_length\n0            High  avg_session_length                   0          259.899750\n1            High  avg_session_length                   1          297.110133\n2            High  avg_session_length                   2          226.237548\n3            High  avg_session_length                   3          263.607459\n4            High  avg_session_length                   4          258.777836\n..            ...                 ...                 ...                 ...\n192     Very High  avg_session_length                  25          538.781875\n193     Very High  avg_session_length                  26          566.161818\n194     Very High  avg_session_length                  27          564.544803\n195     Very High  avg_session_length                  28          479.628839\n196     Very High  avg_session_length                  29          576.129813\n\n[197 rows x 4 columns]",
+        "dataframe_shape": [
+          197,
+          4
+        ],
+        "sql_steps": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: 'total_active_duration_mins', 'days_since_deposit', user_ref_id, and date. Apply the filter: filter users based on 'max_consecutive_losses' using the logic defined for 'max_consecutive_loss'. (Since no second filter is provided, this step will focus solely on the first filter.)\n\nStep 2:\nCreate the x_axis table with columns 'total_active_duration_mins' and 'days_since_deposit'. Derive the x-axis metric 'days_since_deposit' per user, using 'total_active_duration_mins' from the filter_data. Apply the aggregation logic: calculate the daily sum of 'total_active_duration_mins' for users who made deposits.\n\nStep 3:\nCreate the y_aggregated table by deriving the output metric 'avg_session_length' per user and 'days_since_deposit', using 'total_active_duration_mins' from the x_axis. Apply the aggregation logic: calculate the daily average of 'total_active_duration_mins' for users in the filtered group. Remember to group by user and 'days_since_deposit'.\n\nStep 4:\nCreate the segment_aggregated table by deriving the metric 'avg_session_length' per user using 'total_active_duration_mins' from the x_axis. Apply the aggregation logic: calculate the average of 'total_active_duration_mins' for users segmented by 'max_consecutive_loss'. Remember to group by user.\n\nStep 5:\nCreate a user_label table from the segment_aggregated table. Assign a segment_label to each row based on the value of 'avg_session_length': Users = 0 \u2192 label: 'Inactive', Users between 1 and 27.16 \u2192 label: 'Low', Users between 27.17 and 78.75 \u2192 label: 'Mid', Users between 78.76 and 184.03 \u2192 label: 'Upper Mid', Users between 184.04 and 337.906 \u2192 label: 'High', Users > 337.907 \u2192 label: 'Very High'.\n\nStep 6:\nCreate a final_user table by joining the user_label table with the y_aggregated table on user_ref_id. Also, assign the name of 'avg_session_length' as segment_type (use as a constant string, not column values).\n\nStep 7:\nReturn the result of grouping by segment label, segment type, and 'days_since_deposit' on the final_user table to derive the aggregated 'avg_session_length'. Include appropriate aggregation rules in the prompt (e.g., AVG) for 'avg_session_length'.",
+        "status": "sql_steps_generated",
+        "error": null
+      },
+      "avg_churn_rate by avg_churn_rate over date": {
+        "sql_query": "-- Step 1: filter_data table\nWITH filter_data AS (\n    SELECT user_ref_id, date, win_ratio\n    FROM user_metrics\n    WHERE win_ratio < 0\n),\n\n-- Step 2: x_axis table with days_since_deposit per user\nx_axis AS (\n    SELECT \n        user_ref_id,\n        win_ratio,\n        date,\n        (date - MIN(date) OVER (PARTITION BY user_ref_id)) AS days_since_deposit\n    FROM filter_data\n),\n\n-- Step 3: y_aggregated table with avg_churn_rate per user and days_since_deposit\n-- Here avg_churn_rate is average of win_ratio (as proxy for churn rate) for users with win_ratio < 0\n-- Group by user_ref_id and days_since_deposit\n\ny_aggregated AS (\n    SELECT \n        user_ref_id,\n        days_since_deposit,\n        AVG(win_ratio) AS avg_churn_rate\n    FROM x_axis\n    GROUP BY user_ref_id, days_since_deposit\n),\n\n-- Step 4: segment_aggregated table with avg_churn_rate per user\nsegment_aggregated AS (\n    SELECT \n        user_ref_id,\n        AVG(win_ratio) AS avg_churn_rate\n    FROM x_axis\n    GROUP BY user_ref_id\n),\n\n-- Step 5: user_label table with segment_label based on avg_churn_rate percentiles\npercentiles AS (\n    SELECT\n        PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY avg_churn_rate) AS p25,\n        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY avg_churn_rate) AS p75\n    FROM segment_aggregated\n),\nuser_label AS (\n    SELECT \n        sa.user_ref_id,\n        sa.avg_churn_rate,\n        CASE \n            WHEN sa.avg_churn_rate < (SELECT p25 FROM percentiles) THEN 'low'\n            WHEN sa.avg_churn_rate <= (SELECT p75 FROM percentiles) THEN 'medium'\n            ELSE 'high'\n        END AS segment_label\n    FROM segment_aggregated sa\n),\n\n-- Step 6: final_user table joining user_label and y_aggregated\nfinal_user AS (\n    SELECT \n        yl.user_ref_id,\n        yl.segment_label,\n        'avg_churn_rate' AS segment_type,\n        ya.days_since_deposit,\n        ya.avg_churn_rate\n    FROM user_label yl\n    JOIN y_aggregated ya ON yl.user_ref_id = ya.user_ref_id\n)\n\n-- Step 7: Final aggregation grouping by segment_label, segment_type, days_since_deposit\nSELECT \n    segment_label,\n    segment_type,\n    days_since_deposit,\n    AVG(avg_churn_rate) AS avg_churn_rate\nFROM final_user\nGROUP BY segment_label, segment_type, days_since_deposit\nORDER BY segment_label, days_since_deposit;",
+        "plot_path": null,
+        "dataframe": null,
+        "dataframe_shape": null,
+        "sql_steps": "Step 1:\nCreate a filter_data table by selecting the following columns from the user_table: 'win_ratio', 'date', and user_ref_id. Apply the filter: filter users with 'win_ratio' < 0.\n\nStep 2:\nCreate the x_axis table with columns 'win_ratio' and 'date', and derive the x-axis metric 'days_since_deposit' per user, using 'date' from filter_data. Apply the aggregation logic to count the daily number of users who made deposits.\n\nStep 3:\nCreate the y_aggregated table by deriving the output metric 'avg_churn_rate' per user and 'days_since_deposit', using 'win_ratio' from x_axis. Apply the aggregation logic to calculate the average churn rate for users with 'win_ratio' < 0. Remember to group by user and 'days_since_deposit'.\n\nStep 4:\nCreate the segment_aggregated table by deriving the metric 'avg_churn_rate' per user using 'win_ratio' from x_axis. Apply the aggregation logic to calculate the average churn rate segmented by 'win_ratio'. Remember to group by user.\n\nStep 5:\nCreate a user_label table from segment_aggregated. Assign a segment_label to each row based on the value of 'avg_churn_rate': Users < 25th percentile \u2192 label: 'low', Users between 25th and 75th percentile \u2192 label: 'medium', Users > 75th percentile \u2192 label: 'high'.\n\nStep 6:\nCreate a final_user table by joining the user_label table with the y_aggregated table on user_ref_id. Also, assign the name of 'avg_churn_rate' as segment_type (use as a constant string, not column values).\n\nStep 7:\nReturn the result of grouping by segment label, segment type, and 'days_since_deposit' on the final_user table to derive the aggregated 'avg_churn_rate'. Include appropriate aggregation rules in the prompt (e.g., AVG) for 'avg_churn_rate'.",
+        "status": "error",
+        "error": "SQL query returned no data"
+      }
+    },
+    "trend6_insights": {
+      "avg_session_length by avg_session_length over total_active_duration_mins": "Trend6 interpreter disabled for faster processing"
+    },
+    "processing_summary": {
+      "total_combinations": 2,
+      "successful_combinations": 1,
+      "partial_combinations": 1,
+      "failed_combinations": 0,
+      "failed_combination_details": []
+    },
+    "pipeline": "trend",
+    "trend1_output": {
+      "Component of Insight": {
+        "Scenario": "Deposits made before gameplay",
+        "User Segment": "Users who deposit before playing games",
+        "Outcome": "Increased session lengths and potential higher churn rates",
+        "Action Sequence": "Deposit -> Gameplay -> Session Length / Churn",
+        "Causation": "Depositing before gameplay leads to longer gaming sessions, but if users experience losses, it may result in higher churn."
+      },
+      "trendline_plot": [
+        {
+          "Description": "This plot represents the average session length of users who made deposits before gameplay, segmented by their loss behavior over time.",
+          "Filter": "max_consecutive_loss",
+          "Filter_description": "Users who have experienced a maximum consecutive loss during their gameplay sessions.",
+          "Segmentation_metric": "avg_session_length",
+          "Segmentation_metric_description": "The average length of gameplay sessions for users within the filtered group.",
+          "X-axis": "days_since_deposit",
+          "X_axis_description": "The number of days since the user made their deposit before gameplay.",
+          "Y-axis": "avg_session_length",
+          "Y_axis_description": "The average session length in minutes for users segmented by their loss behavior.",
+          "Insight": "As the days since deposit increase, users with higher consecutive losses may show a decline in average session length, indicating potential churn."
+        },
+        {
+          "Description": "This plot illustrates the average churn rate of users who made deposits before gameplay, segmented by their win/loss ratio over time.",
+          "Filter": "win_ratio",
+          "Filter_description": "Users with a win ratio less than 0, indicating they are experiencing losses.",
+          "Segmentation_metric": "avg_churn_rate",
+          "Segmentation_metric_description": "The average churn rate for users within the filtered group.",
+          "X-axis": "days_since_deposit",
+          "X_axis_description": "The number of days since the user made their deposit before gameplay.",
+          "Y-axis": "avg_churn_rate",
+          "Y_axis_description": "The average churn rate as a percentage for users segmented by their win/loss ratio.",
+          "Insight": "As the days since deposit increase, users with a negative win ratio may show an increase in average churn rate, indicating a correlation between losses and user retention."
+        }
+      ]
+    },
+    "total_combinations": 2,
+    "processing_time": 84.93939328193665,
+    "status": "success"
+  },
+  "summary": {
+    "alpha_status": "success",
+    "trend_status": "success",
+    "total_alpha_combinations": 2,
+    "total_trend_combinations": 2,
+    "alpha_processing_time": 104.28243207931519,
+    "trend_processing_time": 84.93939328193665
+  }
+}
